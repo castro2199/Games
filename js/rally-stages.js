@@ -8,6 +8,14 @@
     ice: { halfWidth: 0.21, halfLength: 1.35 },
   };
 
+  const ROUTE_SAMPLE_SPACING = 4;
+  const METERS_PER_DEGREE = Math.PI * 6371008.8 / 180;
+  const TURN_SAMPLE_RADIUS = 16;
+  const GRADE_SAMPLE_RADIUS = 25;
+  // Match the curve and hill scales used when the renderer projects the road.
+  const RADIANS_PER_METER_AT_MAX_CURVE = 0.0125;
+  const GRADE_AT_MAX_HILL = 0.064;
+
   function defineStage(id, name, surface, length, grip, grade, bends, obstacleLayout) {
     const obstacles = obstacleLayout.map(([distance, type, lateral, safeSide]) => ({
       distance, lateral, type, ...obstacleSizes[type], safeSide,
@@ -33,6 +41,158 @@
         if (!bend) return null;
         const strength = bend[3];
         return { right: strength > 0, tight: Math.abs(strength) >= 0.66 };
+      },
+    };
+  }
+
+  function projectRoute(coordinates) {
+    if (!Array.isArray(coordinates) || coordinates.length < 2 || !Array.isArray(coordinates[0])) return [];
+
+    const [latitude, longitude] = coordinates[0];
+    const longitudeScale = METERS_PER_DEGREE * Math.cos(latitude * Math.PI / 180);
+    const points = [];
+    for (const [lat, lon, elevation] of coordinates) {
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+      const east = (lon - longitude) * longitudeScale;
+      const north = (lat - latitude) * METERS_PER_DEGREE;
+      const previous = points.at(-1);
+      const segmentLength = previous ? Math.hypot(east - previous.east, north - previous.north) : 0;
+      if (previous && segmentLength < 0.01) continue;
+      points.push({ east, north, elevation, distance: (previous?.distance ?? 0) + segmentLength });
+    }
+    return points;
+  }
+
+  function routePointAt(points, distance) {
+    let left = 0;
+    let right = points.length - 1;
+    if (distance <= points[left].distance) return points[left];
+    if (distance >= points[right].distance) return points[right];
+
+    while (right - left > 1) {
+      const middle = (left + right) >> 1;
+      if (points[middle].distance <= distance) left = middle;
+      else right = middle;
+    }
+
+    const start = points[left];
+    const end = points[right];
+    const fraction = (distance - start.distance) / (end.distance - start.distance);
+    return {
+      east: start.east + (end.east - start.east) * fraction,
+      north: start.north + (end.north - start.north) * fraction,
+      elevation: start.elevation + (end.elevation - start.elevation) * fraction,
+    };
+  }
+
+  function routeTurnNotes(samples) {
+    const turns = [];
+    for (const { distance, curve } of samples) {
+      const strength = Math.abs(curve);
+      if (strength < 0.24) continue;
+
+      const right = curve > 0;
+      const previous = turns.at(-1);
+      if (!previous || previous.right !== right || distance - previous.end > 12) {
+        turns.push({ start: distance, end: distance, apex: distance, right, strength });
+      } else {
+        previous.end = distance;
+        if (strength > previous.strength) {
+          previous.apex = distance;
+          previous.strength = strength;
+        }
+      }
+    }
+    return turns;
+  }
+
+  function routeObstacles(length, sample) {
+    const obstacles = [];
+    let groups = 0;
+    let target = 122;
+    while (target < length - 100) {
+      const difficulty = target / length;
+      const lastCandidate = Math.min(target + 70, length - 100);
+      for (let distance = target; distance <= lastCandidate; distance += 5) {
+        const nearbyCurves = [distance - 12, distance, distance + 12].map((point) => Math.abs(sample(point).curve));
+        if (Math.max(...nearbyCurves) > 0.37) continue;
+
+        const direction = groups % 2 === 0 ? 1 : -1;
+        if (difficulty > 0.55 && groups % 5 === 4) {
+          obstacles.push({ distance, lateral: -0.67, type: 'barrier', ...obstacleSizes.barrier });
+          obstacles.push({ distance, lateral: 0.67, type: 'boulder', ...obstacleSizes.boulder });
+        } else {
+          const type = groups % 3 === 2 ? 'barrier' : 'boulder';
+          const lateral = direction * (0.23 + difficulty * 0.09);
+          const safeSide = groups < 2 ? (direction === 1 ? 'left' : 'right') : undefined;
+          obstacles.push({ distance, lateral, safeSide, type, ...obstacleSizes[type] });
+        }
+        target = distance;
+        groups += 1;
+        break;
+      }
+      target += 220 - 110 * difficulty;
+    }
+    return obstacles;
+  }
+
+  function defineRouteStage(route) {
+    const points = projectRoute(route?.points);
+    if (points.length < 2) return null;
+
+    const length = points.at(-1).distance;
+    const elevations = points.filter(({ elevation }) => Number.isFinite(elevation));
+    const samples = [];
+    const sampleCount = Math.ceil(length / ROUTE_SAMPLE_SPACING) + 1;
+    for (let index = 0; index < sampleCount; index += 1) {
+      const distance = Math.min(index * ROUTE_SAMPLE_SPACING, length);
+      const before = Math.max(0, distance - TURN_SAMPLE_RADIUS);
+      const after = Math.min(length, distance + TURN_SAMPLE_RADIUS);
+      let curve = 0;
+      if (before < distance && distance < after) {
+        const a = routePointAt(points, before);
+        const b = routePointAt(points, distance);
+        const c = routePointAt(points, after);
+        // Compass bearings increase clockwise, which matches the engine's right-turn sign.
+        const firstHeading = Math.atan2(b.east - a.east, b.north - a.north);
+        const secondHeading = Math.atan2(c.east - b.east, c.north - b.north);
+        const change = secondHeading - firstHeading;
+        const radians = Math.atan2(Math.sin(change), Math.cos(change));
+        const curvature = 2 * radians / (after - before);
+        curve = Math.max(-1, Math.min(1, curvature / RADIANS_PER_METER_AT_MAX_CURVE));
+        curve *= Math.min(1, distance / TURN_SAMPLE_RADIUS, (length - distance) / TURN_SAMPLE_RADIUS);
+      }
+
+      let hill = 0;
+      if (elevations.length >= 2) {
+        const gradeStart = Math.max(0, distance - GRADE_SAMPLE_RADIUS);
+        const gradeEnd = Math.min(length, distance + GRADE_SAMPLE_RADIUS);
+        const rise = routePointAt(elevations, gradeEnd).elevation - routePointAt(elevations, gradeStart).elevation;
+        hill = Math.max(-1, Math.min(1, (rise / (gradeEnd - gradeStart)) / GRADE_AT_MAX_HILL));
+      }
+      samples.push({ distance, curve, hill });
+    }
+
+    function sample(distance) {
+      const bound = Math.max(0, Math.min(length, distance));
+      const index = Math.floor(bound / ROUTE_SAMPLE_SPACING);
+      const first = samples[index];
+      const second = samples[index + 1];
+      if (!second) return { curve: first.curve, hill: first.hill };
+      const fraction = (bound - first.distance) / (second.distance - first.distance);
+      return {
+        curve: first.curve + (second.curve - first.curve) * fraction,
+        hill: first.hill + (second.hill - first.hill) * fraction,
+      };
+    }
+
+    const turns = routeTurnNotes(samples);
+    return {
+      id: 'pitumarca', name: 'Camino a Vinicunca', surface: 'Vía afirmada', length, grip: 0.83,
+      route, sample, obstacles: routeObstacles(length, sample),
+      nextTurn(distance, lookahead) {
+        const turn = turns.find(({ start, apex }) => start <= distance + lookahead && distance <= apex + 8);
+        return turn ? { right: turn.right, tight: turn.strength >= 0.66 } : null;
       },
     };
   }
@@ -87,4 +247,7 @@
       [2055, 'barrier', -0.64], [2055, 'barrier', 0.64],
     ]),
   };
+
+  const pitumarca = defineRouteStage(window.RallyPitumarcaRoute);
+  if (pitumarca) window.RallyStages.pitumarca = pitumarca;
 })();

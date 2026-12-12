@@ -76,6 +76,24 @@
     });
   }
 
+  function updateRealStageCard() {
+    const stage = stages.pitumarca;
+    if (!stage) return;
+
+    const kilometers = new Intl.NumberFormat('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    byId('pitumarca-length').textContent = `${kilometers.format(stage.length / 1000)} km`;
+
+    if (stage.route.elevationSourceUrl) {
+      const source = byId('pitumarca-elevation-source');
+      source.href = stage.route.elevationSourceUrl;
+      source.textContent = stage.route.elevationAttribution ?? 'Datos de elevación';
+      byId('pitumarca-elevation-credit').hidden = false;
+    }
+
+    document.querySelector('[data-stage="pitumarca"]').hidden = false;
+    byId('pitumarca-credits').hidden = false;
+  }
+
   function updateSound() {
     game.setMuted(muted);
     const action = muted ? 'Activar sonido' : 'Silenciar sonido';
@@ -219,9 +237,11 @@
 
   document.querySelectorAll('[data-stage]').forEach((button) => {
     button.addEventListener('click', () => {
+      const stage = stages[button.dataset.stage];
+      if (!stage) return;
       startButton = button;
       menuScroll = window.scrollY;
-      start(stages[button.dataset.stage]);
+      start(stage);
     });
   });
 
@@ -289,6 +309,7 @@
     returnToMenu();
   });
 
+  updateRealStageCard();
   updateRecords();
   updateSound();
 })();

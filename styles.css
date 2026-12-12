@@ -15,7 +15,7 @@ body { margin: 0; background: var(--background); color: var(--text); font: 16px 
 button, a { -webkit-tap-highlight-color: transparent; }
 button { font: inherit; color: inherit; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
-button:focus-visible, a:focus-visible { outline: 2px solid #ffa174; outline-offset: 4px; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid #ffa174; outline-offset: 4px; }
 button[hidden], [hidden] { display: none !important; }
 p, h1, h2 { margin: 0; }
 .wrap { width: min(1176px, calc(100% - 80px)); margin-inline: auto; }
@@ -75,6 +75,7 @@ p, h1, h2 { margin: 0; }
 .section-heading h2::before { content: ""; position: absolute; top: 0; width: 23px; height: 2px; background: var(--orange); }
 .controls-link { display: inline-flex; align-items: center; gap: 9px; color: #b7b5ae; font-size: 13px; font-weight: 600; padding: 7px 0 4px; white-space: nowrap; }
 .stage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+.stage-grid:has(.stage-vinicunca:not([hidden])) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .stage-card { --surface: #ff9a60; position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 35px; min-width: 0; min-height: 177px; overflow: hidden; padding: 13px 15px 14px; border: 1px solid #ffffff30; border-radius: 7px; background: #2b251d; isolation: isolate; text-align: left; transition: border-color .18s, transform .18s; }
 .stage-card::before, .stage-card::after { content: ""; position: absolute; inset: 0; z-index: -1; }
 .stage-card::before { background: var(--photo) 50% 55% / cover no-repeat; transition: transform .35s; }
@@ -84,13 +85,14 @@ p, h1, h2 { margin: 0; }
 .stage-dirt { --photo: url("assets/canon-rojo.jpg"); }
 .stage-gravel { --photo: url("assets/bosque-de-pinos.jpg"); --surface: #a9d484; background: #263127; }
 .stage-snow { --photo: url("assets/paso-blanco.jpg"); --surface: #a8dfff; background: #34414a; }
+.stage-vinicunca { --photo: url("assets/camino-a-vinicunca.jpg"); --surface: #efc17f; background: #493e2a; }
 .surface { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; background: #161819de; border: 1px solid #ffffff34; border-radius: 3px; color: #f5f2ee; font-size: 10px; font-weight: 700; letter-spacing: .095em; text-transform: uppercase; }
 .surface-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--surface); }
 .stage-card-bottom { width: 100%; display: flex; align-items: end; justify-content: space-between; gap: 9px; }
 .stage-information { display: grid; gap: 4px; }
 .stage-information strong { font-size: clamp(18px, 2vw, 24px); font-weight: 750; line-height: 1.08; }
 .stage-metadata, .stage-record { color: #ddd8d2; font-size: 12px; }
-.stage-metadata span { margin-inline: 3px; color: var(--surface); }
+.stage-metadata [aria-hidden="true"] { margin-inline: 3px; color: var(--surface); }
 .stage-record { color: var(--surface); }
 .stage-arrow { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 4px; border: 1px solid #ffffff44; background: #ffffff11; font: 18px/1 "Segoe UI Symbol", sans-serif; transition: background .18s, color .18s; }
 .stage-card:hover .stage-arrow { background: var(--surface); color: #171717; }
@@ -140,10 +142,19 @@ dialog h2 { font-size: clamp(30px, 7vw, 42px); }
 kbd { display: inline-grid; min-width: 26px; min-height: 25px; padding: 2px 5px; place-items: center; background: #ffffff0d; color: var(--text); border: 1px solid #ffffff33; border-bottom-width: 2px; border-radius: 3px; font: 12px var(--body); }
 .rules-text, .touch-help { color: #c3c0ba; font-size: 13px; line-height: 1.5; }
 .rules-text { margin-top: 12px; }
+.map-credits { margin-top: 13px; color: #c3c0ba; font-size: 12px; line-height: 1.6; }
+.map-credits summary { cursor: pointer; }
+.map-credits p { margin: 4px 0 0 13px; }
+.map-credits a { color: #f2d0a9; text-decoration: underline; text-underline-offset: 3px; }
+.map-credits a:hover { color: var(--orange); }
 .result-metric { display: grid; gap: 3px; padding: 13px; margin-top: 16px; background: #121312; border: 1px solid #ffffff19; border-radius: 5px; }
 .result-metric strong { font-size: 41px; }
 .result-message { color: #ffad85; margin-top: 9px; }
 #results-dialog[data-lost] { border-top-color: #ff694f; }
+
+@media (max-width: 1000px) {
+  .stage-grid:has(.stage-vinicunca:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 @media (max-width: 850px) {
   .wrap { width: calc(100% - 48px); }
@@ -170,7 +181,7 @@ kbd { display: inline-grid; min-width: 26px; min-height: 25px; padding: 2px 5px;
   .button { padding-inline: 14px; }
   .hero-racing-lines { height: 25px; width: 100px; }
   .stages { padding-block: 25px 30px; }
-  .stage-grid { grid-template-columns: 1fr; gap: 11px; }
+  .stage-grid, .stage-grid:has(.stage-vinicunca:not([hidden])) { grid-template-columns: 1fr; gap: 11px; }
   .stage-card { min-height: 150px; }
   .stage-information strong { font-size: 22px; }
   .section-heading { margin-bottom: 14px; }

@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#111211">
   <title>Rift Rally — Rally contrarreloj</title>
   <link rel="stylesheet" href="styles.css">
+  <script defer src="js/rally-pitumarca-route.js"></script>
   <script defer src="js/rally-stages.js"></script>
   <script defer src="js/rally-renderer.js"></script>
   <script defer src="js/rally-game.js"></script>
@@ -72,6 +73,13 @@
                 <span class="stage-arrow" aria-hidden="true">↗</span>
               </span>
             </button>
+            <button type="button" class="stage-card stage-vinicunca" data-stage="pitumarca" hidden>
+              <span class="surface"><span class="surface-dot"></span> Vía afirmada</span>
+              <span class="stage-card-bottom">
+                <span class="stage-information"><strong>Camino a Vinicunca</strong><span class="stage-metadata"><span id="pitumarca-length"></span> <span aria-hidden="true">·</span> Pitumarca, Cusco</span><span class="stage-record" data-record="pitumarca" hidden></span></span>
+                <span class="stage-arrow" aria-hidden="true">↗</span>
+              </span>
+            </button>
           </div>
         </div>
       </section>
@@ -124,6 +132,11 @@
       <div><dt>Pausar</dt><dd><kbd>Esc</kbd></dd></div>
     </dl>
     <p class="touch-help">En una pantalla táctil, usa los botones que aparecen al iniciar el tramo.</p>
+    <details class="map-credits" id="pitumarca-credits" hidden>
+      <summary>Créditos de cartografía</summary>
+      <p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Trazado © colaboradores de OpenStreetMap (ODbL)</a></p>
+      <p id="pitumarca-elevation-credit" hidden><a id="pitumarca-elevation-source" target="_blank" rel="noopener noreferrer">Datos de elevación</a></p>
+    </details>
   </dialog>
 
   <dialog id="pause-dialog" aria-labelledby="pause-title">
