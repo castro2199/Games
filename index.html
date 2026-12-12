@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111211">
+  <title>Rift Rally — Rally contrarreloj</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="js/rally-stages.js"></script>
+  <script defer src="js/rally-renderer.js"></script>
+  <script defer src="js/rally-game.js"></script>
+  <script defer src="js/rally-ui.js"></script>
+</head>
+<body>
+  <div id="menu">
+    <header class="site-header" id="inicio">
+      <div class="wrap header-content">
+        <a class="brand" href="#inicio" aria-label="Rift Rally, inicio">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>RIFT <em>RALLY</em></span>
+        </a>
+        <nav class="navigation" aria-label="Menú principal">
+          <a href="#tramos">Tramos</a>
+          <button type="button" data-open-controls>Controles</button>
+        </nav>
+        <button class="icon-button sound-button" type="button" data-sound aria-label="Silenciar sonido" aria-pressed="false" title="Silenciar sonido">
+          <span class="icon icon-sound" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="title">
+        <div class="hero-image"></div>
+        <div class="wrap hero-content">
+          <p class="eyebrow"><span class="icon icon-flag" aria-hidden="true"></span> Rally contrarreloj</p>
+          <h1 id="title" aria-label="Rift Rally"><span>RIFT</span><span>RALLY</span></h1>
+          <p class="hero-copy">Esquiva obstáculos y mantente en el carril para llegar a la meta en tierra, gravilla y nieve.</p>
+          <div class="hero-actions">
+            <button class="button button-primary" type="button" data-stage="tierra"><span class="icon icon-play" aria-hidden="true"></span> Jugar ahora</button>
+            <a class="button button-secondary" href="#tramos">Ver tramos <span class="icon icon-down" aria-hidden="true"></span></a>
+          </div>
+        </div>
+        <div class="hero-racing-lines" aria-hidden="true"></div>
+      </section>
+
+      <section class="stages" id="tramos" aria-labelledby="stage-title">
+        <div class="wrap">
+          <div class="section-heading">
+            <h2 id="stage-title">Elige tu tramo</h2>
+            <button class="controls-link" type="button" data-open-controls><span class="icon icon-keyboard" aria-hidden="true"></span> Ver controles</button>
+          </div>
+          <div class="stage-grid">
+            <button type="button" class="stage-card stage-dirt" data-stage="tierra">
+              <span class="surface"><span class="surface-dot"></span> Tierra</span>
+              <span class="stage-card-bottom">
+                <span class="stage-information"><strong>Cañón Rojo</strong><span class="stage-metadata">1,6 km <span aria-hidden="true">·</span> Fácil</span><span class="stage-record" data-record="tierra" hidden></span></span>
+                <span class="stage-arrow" aria-hidden="true">↗</span>
+              </span>
+            </button>
+            <button type="button" class="stage-card stage-gravel" data-stage="gravilla">
+              <span class="surface"><span class="surface-dot"></span> Gravilla</span>
+              <span class="stage-card-bottom">
+                <span class="stage-information"><strong>Bosque de Pinos</strong><span class="stage-metadata">1,9 km <span aria-hidden="true">·</span> Media</span><span class="stage-record" data-record="gravilla" hidden></span></span>
+                <span class="stage-arrow" aria-hidden="true">↗</span>
+              </span>
+            </button>
+            <button type="button" class="stage-card stage-snow" data-stage="nieve">
+              <span class="surface"><span class="surface-dot"></span> Nieve</span>
+              <span class="stage-card-bottom">
+                <span class="stage-information"><strong>Paso Blanco</strong><span class="stage-metadata">2,1 km <span aria-hidden="true">·</span> Difícil</span><span class="stage-record" data-record="nieve" hidden></span></span>
+                <span class="stage-arrow" aria-hidden="true">↗</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <main class="race" id="race" aria-label="Carrera contrarreloj" tabindex="-1" hidden>
+    <canvas id="track" aria-label="Vista del circuito de rally"></canvas>
+    <div class="race-top">
+      <div class="race-stage hud-panel">
+        <span id="race-surface" class="hud-label"></span>
+        <strong id="race-stage-name"></strong>
+        <div class="progress" id="race-progress" role="progressbar" aria-label="Progreso del tramo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+      </div>
+      <div class="race-tools">
+        <button type="button" class="icon-button sound-button" data-sound aria-label="Silenciar sonido" aria-pressed="false" title="Silenciar sonido"><span class="icon icon-sound" aria-hidden="true"></span></button>
+        <button type="button" class="icon-button" id="pause" aria-label="Pausar carrera" title="Pausar carrera (Esc)"><span class="icon icon-pause" aria-hidden="true"></span></button>
+      </div>
+    </div>
+    <div class="race-clock hud-panel"><span class="hud-label">Tiempo</span><strong id="race-time">00:00.00</strong></div>
+    <div class="race-notes">
+      <div id="pace-note" class="pace-note hud-panel" hidden><span id="pace-arrow" aria-hidden="true"></span><strong id="pace-text"></strong></div>
+      <div id="obstacle-note" class="obstacle-note hud-panel" hidden><span aria-hidden="true">⚠︎</span><strong id="obstacle-text">Obstáculo</strong><span id="obstacle-distance" class="obstacle-distance"></span></div>
+    </div>
+    <div id="countdown" class="countdown" aria-live="polite"></div>
+    <div class="race-bottom">
+      <div class="race-status">
+        <span class="lane-warning" id="lane-warning" hidden>¡Vuelve al carril!</span>
+        <span class="race-hint">WASD o flechas para conducir · Espacio para derrapar · Esc para pausar</span>
+      </div>
+      <div class="race-speed hud-panel"><span id="race-gear" class="gear" aria-label="Marcha actual">1</span><div><strong id="race-speed">0</strong><span class="hud-label">km/h</span></div></div>
+    </div>
+    <div class="touch-controls" aria-label="Controles táctiles">
+      <div><button type="button" data-drive="left" aria-label="Girar a la izquierda">←</button><button type="button" data-drive="right" aria-label="Girar a la derecha">→</button></div>
+      <div><button type="button" data-drive="handbrake" aria-label="Freno de mano">Mano</button><button type="button" data-drive="brake" aria-label="Frenar">Freno</button><button type="button" data-drive="accelerate" aria-label="Acelerar">Gas</button></div>
+    </div>
+  </main>
+
+  <dialog id="controls-dialog" aria-labelledby="controls-title">
+    <div class="dialog-heading">
+      <h2 id="controls-title">Controles</h2>
+      <form method="dialog"><button type="submit" class="icon-button close-button" aria-label="Cerrar controles">×</button></form>
+    </div>
+    <p class="rules-text">Pierdes la carrera si chocas con un obstáculo o sales del carril. Frena antes de las curvas para tener más control.</p>
+    <dl class="key-list">
+      <div><dt>Acelerar</dt><dd><kbd>W</kbd> <kbd>↑</kbd></dd></div>
+      <div><dt>Frenar</dt><dd><kbd>S</kbd> <kbd>↓</kbd></dd></div>
+      <div><dt>Girar</dt><dd><kbd>A</kbd> <kbd>D</kbd> <kbd>←</kbd> <kbd>→</kbd></dd></div>
+      <div><dt>Freno de mano</dt><dd><kbd>Espacio</kbd></dd></div>
+      <div><dt>Pausar</dt><dd><kbd>Esc</kbd></dd></div>
+    </dl>
+    <p class="touch-help">En una pantalla táctil, usa los botones que aparecen al iniciar el tramo.</p>
+  </dialog>
+
+  <dialog id="pause-dialog" aria-labelledby="pause-title">
+    <p class="section-kicker" id="pause-stage"></p>
+    <h2 id="pause-title">Carrera pausada</h2>
+    <div class="dialog-actions">
+      <button type="button" class="button button-primary" id="resume"><span class="icon icon-play" aria-hidden="true"></span> Continuar</button>
+      <button type="button" class="button button-secondary" data-restart>Reiniciar</button>
+      <button type="button" class="button button-secondary" data-menu>Volver a los tramos</button>
+    </div>
+  </dialog>
+
+<dialog id="results-dialog" aria-labelledby="results-title" aria-describedby="result-message">
+    <p class="section-kicker" id="result-stage"></p>
+    <h2 id="results-title">Tramo completado</h2>
+    <div class="result-metric"><span class="hud-label" id="result-label">Tu tiempo</span><strong id="result-value"></strong></div>
+    <p class="result-message" id="result-message"></p>
+    <div class="dialog-actions">
+      <button type="button" class="button button-primary" id="result-restart" data-restart>Volver a correr</button>
+      <button type="button" class="button button-secondary" data-menu>Volver a los tramos</button>
+    </div>
+  </dialog>
+</body>
+</html>
